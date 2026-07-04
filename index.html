@@ -1,13 +1,304 @@
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/4geeks.ico" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Hello Rigo with Vanilla.js</title>
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/js/main.jsx"></script>
-  </body>
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<title>SecondsCounter</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+<script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<style>
+  :root {
+    --bg: #05070a;
+    --panel: #111417;
+    --panel-edge: #1c2126;
+    --accent: #ff5a36;
+    --text: #f5f2ee;
+    --muted: #7c8790;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: radial-gradient(circle at 50% 0%, #14181c 0%, var(--bg) 60%);
+    color: var(--text);
+    font-family: 'Courier New', monospace;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 40px 16px;
+  }
+  .stage {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 28px;
+  }
+  .eyebrow {
+    letter-spacing: 0.35em;
+    text-transform: uppercase;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .clockrow {
+    display: flex;
+    align-items: stretch;
+    background: var(--panel);
+    border: 1px solid var(--panel-edge);
+    border-radius: 6px;
+    overflow: hidden;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+  }
+  .icon-cell {
+    width: 78px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #0b0d10;
+    border-right: 1px solid var(--panel-edge);
+  }
+  .icon-cell i {
+    font-size: 26px;
+    color: var(--text);
+  }
+  .digit {
+    width: 62px;
+    padding: 22px 0;
+    text-align: center;
+    font-size: 40px;
+    font-weight: 700;
+    color: var(--text);
+    background: var(--panel);
+    border-right: 1px solid var(--panel-edge);
+    position: relative;
+    font-variant-numeric: tabular-nums;
+  }
+  .digit:last-child { border-right: none; }
+  .digit.pulse { color: var(--accent); }
+  .sep {
+    width: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--panel);
+    color: var(--muted);
+    font-size: 22px;
+    font-weight: 700;
+  }
+  .label {
+    display: flex;
+    width: 100%;
+    justify-content: space-between;
+    font-size: 11px;
+    letter-spacing: 0.2em;
+    color: var(--muted);
+    text-transform: uppercase;
+    padding: 0 4px;
+  }
+  .controls {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  button {
+    font-family: inherit;
+    background: transparent;
+    border: 1px solid var(--panel-edge);
+    color: var(--text);
+    padding: 10px 18px;
+    border-radius: 4px;
+    font-size: 13px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: border-color 0.15s ease, color 0.15s ease;
+  }
+  button:hover { border-color: var(--accent); color: var(--accent); }
+  button.primary { border-color: var(--accent); color: var(--accent); }
+  .mode-toggle {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    color: var(--muted);
+    font-size: 12px;
+  }
+  .mode-toggle input {
+    width: 70px;
+    background: var(--panel);
+    border: 1px solid var(--panel-edge);
+    color: var(--text);
+    padding: 6px 8px;
+    border-radius: 4px;
+    font-family: inherit;
+    font-size: 13px;
+  }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel">
+const { useState, useRef, useEffect } = React;
+
+
+function formatDigits(totalSeconds) {
+  const safe = Math.max(0, totalSeconds || 0);
+  const h = Math.floor(safe / 3600);
+  const m = Math.floor((safe % 3600) / 60);
+  const s = Math.floor(safe % 60);
+  const pad2 = n => String(n).padStart(2, "0");
+  return { h: pad2(h), m: pad2(m), s: pad2(s) };
+}
+
+function SecondsCounter(props) {
+  const { seconds, tick } = props;
+  const { h, m, s } = formatDigits(seconds);
+  const digits = (h + m + s).split("");
+
+  return (
+    <div className="clockrow">
+      <div className="icon-cell">
+        <i className="fa-regular fa-clock"></i>
+      </div>
+      {digits.map((d, i) => (
+        <React.Fragment key={i}>
+          <div className={"digit" + (tick % 2 === 0 && i === digits.length - 1 ? " pulse" : "")}>
+            {d}
+          </div>
+          {(i === 1 || i === 3) && <div className="sep">:</div>}
+        </React.Fragment>
+      ))}
+    </div>
+  );
+}
+
+
+
+function App() {
+  const [seconds, setSeconds] = useState(0);
+  const [running, setRunning] = useState(true);
+  const [mode, setMode] = useState("up"); // "up" or "down"
+  const [targetInput, setTargetInput] = useState("10");
+  const [countdownFrom, setCountdownFrom] = useState(null);
+  const [alertAt, setAlertAt] = useState("");
+  const [alerted, setAlerted] = useState(false);
+  const tickRef = useRef(0);
+
+  useEffect(() => {
+    if (!running) return;
+    const id = setInterval(() => {
+      tickRef.current += 1;
+      setSeconds(prev => {
+        if (mode === "down") {
+          const next = prev - 1;
+          if (next <= 0) {
+            clearInterval(id);
+            setRunning(false);
+            return 0;
+          }
+          return next;
+        }
+        return prev + 1;
+      });
+    }, 1000);
+    return () => clearInterval(id);
+  }, [running, mode]);
+
+  
+  useEffect(() => {
+    if (mode !== "up" || alerted) return;
+    const target = parseInt(alertAt, 10);
+    if (!isNaN(target) && target > 0 && seconds === target) {
+      setAlerted(true);
+      window.alert(`Alcanzaste tu tiempo: ${target} segundos.`);
+    }
+  }, [seconds, alertAt, mode, alerted]);
+
+  const handleStartCountdown = () => {
+    const n = parseInt(targetInput, 10);
+    if (isNaN(n) || n <= 0) return;
+    setMode("down");
+    setCountdownFrom(n);
+    setSeconds(n);
+    setRunning(true);
+  };
+
+  const handleReset = () => {
+    setRunning(false);
+    setAlerted(false);
+    if (mode === "down" && countdownFrom) {
+      setSeconds(countdownFrom);
+    } else {
+      setMode("up");
+      setSeconds(0);
+    }
+  };
+
+  const handleResume = () => setRunning(true);
+  const handleStop = () => setRunning(false);
+
+  const handleBackToStopwatch = () => {
+    setMode("up");
+    setSeconds(0);
+    setAlerted(false);
+    setRunning(true);
+  };
+
+  return (
+    <div className="stage">
+      <div className="eyebrow">{mode === "down" ? "Cuenta regresiva" : "Segundos desde onLoad"}</div>
+      <SecondsCounter seconds={seconds} tick={tickRef.current} />
+      <div className="label">
+        <span>hh</span><span>mm</span><span>ss</span>
+      </div>
+
+      <div className="controls">
+        {running ? (
+          <button onClick={handleStop}><i className="fa-solid fa-pause"></i> Detener</button>
+        ) : (
+          <button className="primary" onClick={handleResume}><i className="fa-solid fa-play"></i> Reanudar</button>
+        )}
+        <button onClick={handleReset}><i className="fa-solid fa-rotate-left"></i> Reiniciar</button>
+        {mode === "down" && (
+          <button onClick={handleBackToStopwatch}><i className="fa-solid fa-stopwatch"></i> Volver a cronómetro</button>
+        )}
+      </div>
+
+      <div className="controls">
+        <div className="mode-toggle">
+          Cuenta regresiva desde
+          <input
+            type="number"
+            min="1"
+            value={targetInput}
+            onChange={e => setTargetInput(e.target.value)}
+          />
+          <button onClick={handleStartCountdown}>Empezar</button>
+        </div>
+      </div>
+
+      {mode === "up" && (
+        <div className="controls">
+          <div className="mode-toggle">
+            Avisarme al llegar a
+            <input
+              type="number"
+              min="1"
+              value={alertAt}
+              placeholder="10"
+              onChange={e => { setAlertAt(e.target.value); setAlerted(false); }}
+            />
+            segundos
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+const root = ReactDOM.createRoot(document.getElementById("root"));
+root.render(<App />);
+</script>
+</body>
 </html>
